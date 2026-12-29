@@ -7,7 +7,7 @@ mkdir -p build
 tmp=$(mktemp -d "$root/build/smoke.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 host=${1:-$root}
-module="$tmp/flavor/Test_Router"
+module="$tmp/flavor/Test-Router"
 mkdir -p "$module"/{patches,diy-part2-patches}
 cp -r gradlew gradle build.gradle.kts settings.gradle.kts "$tmp/"
 mkdir "$tmp/build-logic"

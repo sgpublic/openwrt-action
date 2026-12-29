@@ -46,15 +46,15 @@ openwrt.hostProjectDir=/path/on/host/openwrt-action
 
 | 任务前缀 | 配置目录 | OpenWrt |
 | --- | --- | --- |
-| `:beelink-eq12:` | `BeeLink_EQ12` | v25.12.7 |
-| `:cudy-tr3000:` | `Cudy_TR3000` | v24.10.5 |
-| `:nanopi-r5c:` | `NanoPi_R5C` | v24.10.1 |
-| `:phicomm-k2p:` | `Phicomm_K2P` | v24.10.3 |
-| `:tenda-be12-pro:` | `Tenda_BE12_Pro` | main |
-| `:utm-apple-silicon:` | `UTM_Apple_Silicon` | v25.12.2 |
-| `:xiaomi-ax3000t:` | `Xiaomi_AX3000T` | v24.10.5 |
+| `:beelink-eq12:` | `BeeLink-EQ12` | v25.12.7 |
+| `:cudy-tr3000:` | `Cudy-TR3000` | v24.10.5 |
+| `:nanopi-r5c:` | `NanoPi-R5C` | v24.10.1 |
+| `:phicomm-k2p:` | `Phicomm-K2P` | v24.10.3 |
+| `:tenda-be12-pro:` | `Tenda-BE12-Pro` | main |
+| `:utm-apple-silicon:` | `UTM-Apple-Silicon` | v25.12.2 |
+| `:xiaomi-ax3000t:` | `Xiaomi-AX3000T` | v24.10.5 |
 
-**注意：** 原 `NanoPi_R5C/origin.config` 选择的是 Phicomm K2P（MT7621），不是 R5C。迁移保留该文件，修正设备配置前不要将此产物用于 R5C。
+**注意：** 原 `NanoPi-R5C/origin.config` 选择的是 Phicomm K2P（MT7621），不是 R5C。迁移保留该文件，修正设备配置前不要将此产物用于 R5C。
 
 每个阶段会运行前置任务。例如 `./gradlew :beelink-eq12:configure` 会从拉取源码开始，执行到 `make defconfig`。`--dry-run` 只显示外层的镜像及容器调度任务。容器内的任务链为：
 
