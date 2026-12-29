@@ -1,0 +1,4 @@
+# 仅当 Gradle 与 Docker 守护进程看到的根目录不同时需要设置
+# openwrt.hostProjectDir=/path/on/docker/host/openwrt-action
+# openwrt.localPackagesDir=../openwrt-packages
+# openwrt.threads=8

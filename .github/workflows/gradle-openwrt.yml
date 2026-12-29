@@ -1,0 +1,49 @@
+name: Build OpenWrt
+on:
+  workflow_dispatch:
+    inputs:
+      flavor:
+        type: choice
+        description: Device
+        required: true
+        options: [beelink-eq12, cudy-tr3000, nanopi-r5c, phicomm-k2p, tenda-be12-pro, utm-apple-silicon, xiaomi-ax3000t]
+      release:
+        type: boolean
+        description: Publish GitHub release
+        default: false
+  repository_dispatch:
+    types: [build-openwrt]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    env:
+      FLAVOR: ${{ inputs.flavor || github.event.client_payload.flavor }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build firmware
+        run: |
+          [[ "$FLAVOR" =~ ^[a-z0-9-]+$ ]] || exit 1
+          ./gradlew --console plain ":$FLAVOR:firmware"
+          for dir in flavor/*; do
+            name=$(basename "$dir" | tr '[:upper:]_' '[:lower:]-')
+            if [[ "$name" == "$FLAVOR" ]]; then echo "OUT=$dir/build/outputs" >> "$GITHUB_ENV"; fi
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openwrt-${{ env.FLAVOR }}
+          path: ${{ env.OUT }}
+          include-hidden-files: true
+          if-no-files-found: error
+      - if: inputs.release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$FLAVOR-$GITHUB_RUN_ID" "$OUT"/bin/* --target "$GITHUB_SHA" --generate-notes

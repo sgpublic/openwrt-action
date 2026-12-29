@@ -1,4 +1,8 @@
 local/
+.gradle/
+.kotlin/
+build/
+/gradle.properties
 .idea/
 .venv/
 venv/
