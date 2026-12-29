@@ -4,9 +4,9 @@
 
 ## 主题
 
-[jerrykuku/luci-theme-argon: Argon is a clean HTML5 theme for OpenWrt LuCI. Users may setup their own favorite logins, including beautiful pics and customized mp4 videos. (github.com)](https://github.com/jerrykuku/luci-theme-argon)
+默认使用 [Vantage](https://github.com/anothaDev/luci-theme-vantage) 主题和实时网络仪表盘。
 
-![screenshot_pc.jpg (1767×938) (raw.githubusercontent.com)](https://raw.githubusercontent.com/jerrykuku/luci-theme-argon/master/Screenshots/screenshot_pc.jpg)
+![Vantage 仪表盘](https://raw.githubusercontent.com/anothaDev/luci-theme-vantage/v1.5.1/docs/screenshots/dashboard-light.png)
 
 ## 管理页
 
