@@ -15,7 +15,7 @@ set -e
 ##    添加你的自定义包    ##
 
 # 添加软件源 sundaqiang/openwrt-packages
-git_clone https://github.com/sundaqiang/openwrt-packages.git package/sundaqiang
+git_clone https://github.com/sundaqiang/openwrt-packages.git package/sundaqiang master
 ## 添加软件源 nikkinikki-org/OpenWrt-nikki
 #git_clone https://github.com/nikkinikki-org/OpenWrt-nikki.git package/nikki
 # 添加软件源 vernesong/OpenClash
@@ -27,7 +27,7 @@ if [ "$USE_LOCAL_PACKAGES" == "y" ]; then
   cp -r /mnt/openwrt-packages/* package/sgpublic
 else
   # 添加软件源 sgpublic/openwrt-packages
-  git_clone https://github.com/sgpublic/openwrt-packages.git package/sgpublic
+  git_clone https://github.com/sgpublic/openwrt-packages.git package/sgpublic master
 fi
 
 

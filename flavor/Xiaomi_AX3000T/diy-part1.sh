@@ -20,7 +20,7 @@ if [ "$USE_LOCAL_PACKAGES" == "y" ]; then
   cp -r /mnt/openwrt-packages/* package/sgpublic
 else
   # 添加软件源 sgpublic/openwrt-packages
-  git_clone https://github.com/sgpublic/openwrt-packages.git package/sgpublic
+  git_clone https://github.com/sgpublic/openwrt-packages.git package/sgpublic master
 fi
 
 

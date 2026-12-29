@@ -10,10 +10,71 @@
 # Description: OpenWrt DIY script part 1 (Before Update feeds)
 set -e
 
+github_latest_release() {
+  local repo="${1%/}"
+  local -a headers=(-H "Accept: application/vnd.github+json")
+  if [[ ! "${repo%.git}" =~ ^(https://github\.com/|git@github\.com:)([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)$ ]]; then
+    echo "error: latest-release requires a GitHub repository: $1" >&2
+    return 1
+  fi
+  local slug="${BASH_REMATCH[2]}"
+  if [ -n "${GITHUB_TOKEN:-}" ]; then
+    headers+=(-H "Authorization: Bearer $GITHUB_TOKEN")
+  fi
+
+  local response status
+  response=$(curl -sSL --retry 3 --retry-all-errors --max-time 30 "${headers[@]}" \
+    -w '\n%{http_code}' "https://api.github.com/repos/$slug/releases/latest") || return 1
+  status="${response##*$'\n'}"
+  case "$status" in
+    200) response="${response%$'\n'*}" ;;
+    404)
+      # 仓库不可访问时也会返回 404，先确认仓库存在再回退。
+      curl -fsSL --retry 3 --retry-all-errors --max-time 30 "${headers[@]}" \
+        -o /dev/null "https://api.github.com/repos/$slug" || return 1
+      return 0
+      ;;
+    *)
+      echo "error: GitHub releases API returned HTTP $status for $slug" >&2
+      return 1
+      ;;
+  esac
+  python3 -c '
+import json, sys
+tag = json.load(sys.stdin).get("tag_name")
+if not isinstance(tag, str) or not tag or "\n" in tag or "\0" in tag:
+    sys.exit("Invalid GitHub release tag_name")
+print(tag)
+' <<< "$response"
+}
+
 git_clone() {
   local repo="$1"
   local dir="$2"
-  local ref="$3"
+  local ref="${3-latest-release}"
+
+  if [ "$ref" = "latest-release" ]; then
+    if ! ref=$(github_latest_release "$repo"); then
+      echo "error: failed to resolve latest-release for $repo" >&2
+      return 1
+    fi
+    local refspec=HEAD
+    if [ -n "$ref" ]; then
+      git check-ref-format "refs/tags/$ref" || return 1
+      echo "==> $repo -> $dir (latest-release: $ref)"
+      # 精确拉取发布标签，避免误用同名分支。
+      refspec="refs/tags/$ref:refs/tags/$ref"
+    else
+      echo "==> $repo -> $dir (no release, using default branch)"
+    fi
+    if [ ! -d "$dir/.git" ]; then
+      git init -q "$dir" || return 1
+      git -C "$dir" remote add origin "$repo" || return 1
+    fi
+    git -C "$dir" fetch --depth=1 origin "$refspec" || return 1
+    git -C "$dir" checkout -f --detach FETCH_HEAD
+    return
+  fi
 
   echo "==> $repo -> $dir ${ref:+($ref)}"
 
