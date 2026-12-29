@@ -4,7 +4,11 @@ import com.bmuschko.gradle.docker.DockerRemoteApiPlugin
 import org.gradle.api.GradleException
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import org.gradle.api.provider.ProviderFactory
 import org.gradle.api.tasks.Delete
+import java.io.BufferedReader
+import java.io.IOException
+import java.io.InputStreamReader
 
 abstract class FlavorPlugin : Plugin<Project> {
     override fun apply(project: Project) {
@@ -21,9 +25,7 @@ abstract class FlavorPlugin : Plugin<Project> {
         }
 
         val values = LinkedHashMap<String, String>()
-        val init = tasks.register("initBuild") {
-            doLast { resolve(project, spec, values) }
-        }
+        val init = tasks.register("initBuild") { doLast { resolve(project, spec, values) } }
         var previous = init.name
         for (stage in Stage.entries) {
             val dependency = previous
@@ -57,7 +59,7 @@ abstract class FlavorPlugin : Plugin<Project> {
 
     internal companion object {
         fun registerOuter(project: Project, spec: OpenWrt) {
-            val targets = ArrayList<String>().apply {
+            val targets = buildList {
                 addAll(listOf("initBuild", "prepare", "menuconfig", "firmware"))
                 Stage.entries.forEach { add(it.task) }
                 spec.presets.keys.forEach { add("firmware$it") }
@@ -90,16 +92,55 @@ abstract class FlavorPlugin : Plugin<Project> {
         }
 
         private fun alias(project: Project, name: String, dependency: String) {
-            project.tasks.register(name) {
-                group = "OpenWrt"
-                dependsOn(dependency)
-            }
+            project.tasks.register(name) { group = "OpenWrt"; dependsOn(dependency) }
         }
 
         private fun clean(project: Project, name: String, vararg paths: String) {
             project.tasks.register(name, Delete::class.java) {
                 group = "OpenWrt cleanup"
                 paths.forEach { delete(project.layout.buildDirectory.dir(it)) }
+            }
+        }
+    }
+}
+
+class Console {
+    private val input = BufferedReader(InputStreamReader(System.`in`))
+
+    private fun ask(prompt: String): String {
+        print("$prompt ")
+        System.out.flush()
+        return try {
+            input.readLine()?.trim() ?: throw GradleException("No input. Use :<flavor>:firmware for non-interactive builds.")
+        } catch (e: IOException) {
+            throw GradleException("Cannot read build options", e)
+        }
+    }
+
+    fun select(flavors: List<String>): String {
+        flavors.forEachIndexed { index, name -> println("${index + 1}. $name") }
+        while (true) {
+            val value = ask("选择设备（编号或名称）:")
+            if (value in flavors) return value
+            value.toIntOrNull()?.takeIf { it in 1..flavors.size }?.let { return flavors[it - 1] }
+        }
+    }
+
+    fun configure(config: OpenWrt, properties: ProviderFactory) {
+        config.options.forEach { (key, opt) ->
+            if (properties.gradleProperty(key).isPresent) return@forEach
+            val fallback = properties.gradleProperty("openwrt.$key").getOrElse(opt.defaultValue)
+            val choices = if (opt.choices.isEmpty()) "" else " ${opt.choices}"
+            while (true) {
+                var value = ask("${opt.prompt}$choices ($fallback):")
+                if (value.isEmpty()) break
+                if (opt.choices == listOf("true", "false")) {
+                    if (value.matches(Regex("(?i)y(es)?"))) value = "true"
+                    if (value.matches(Regex("(?i)n(o)?"))) value = "false"
+                }
+                if (opt.choices.isNotEmpty() && value !in opt.choices) continue
+                config.answers[key] = value
+                break
             }
         }
     }

@@ -125,7 +125,7 @@ openwrt {
 }
 ```
 
-阶段名见 `build-logic/src/main/kotlin/openwrt/Stage.kt`。`diyPart1`、`diyPart2` 以及任意阶段的 `before` / `after` / `replace` / `containerTask` 均支持纯 JVM 文件与文本操作（`delete`、`copy`、`replace`、`replaceText`、`replaceRegex`、`appendText`、`writeText`、以及 `workDir` / `flavorDir` / `buildDir` 路径访问），也可通过 `run()` 执行 Bash 或 `exec()` 按独立参数执行命令；所有操作按书写顺序即时执行并统一记录到 `build/logs/<阶段>.log`。工作目录为设备的 `build/workspace/openwrt`（`cloneSource` 之前为其父目录）。选项以大写下划线环境变量传入（如 `LOCAL_PACKAGES`、`EDITION`），`origin.config` 支持 `envsubst`。独立 `containerTask` 不自动拉取源码。
+阶段名见 `build-logic/src/main/kotlin/openwrt/Dsl.kt`。`diyPart1`、`diyPart2` 以及任意阶段的 `before` / `after` / `replace` / `containerTask` 均支持纯 JVM 文件与文本操作（`delete`、`copy`、`replace`、`replaceText`、`replaceRegex`、`appendText`、`writeText`、以及 `workDir` / `flavorDir` / `buildDir` 路径访问），也可通过 `run()` 执行 Bash 或 `exec()` 按独立参数执行命令；所有操作按书写顺序即时执行并统一记录到 `build/logs/<阶段>.log`。工作目录为设备的 `build/workspace/openwrt`（`cloneSource` 之前为其父目录）。选项以大写下划线环境变量传入（如 `LOCAL_PACKAGES`、`EDITION`），`origin.config` 支持 `envsubst`。独立 `containerTask` 不自动拉取源码。
 
 `github()` 省略版本时由 JGit 查询远端引用，按数字段比较版本（可带 `v` 前缀和 `-rN` 后缀），排除预发布及设备专属标签。没有匹配标签则使用远端 HEAD，网络错误重试后终止。不调用 GitHub API。也可显式传分支、`refs/tags/...`、完整提交哈希，或使用 `git(url, destination, version)`。Git 标签不等同于 GitHub Release。OpenWrt 自带的 Feeds 和 Makefile 仍可使用镜像中的 Git。
 
