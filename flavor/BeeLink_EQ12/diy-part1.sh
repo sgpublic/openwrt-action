@@ -31,10 +31,8 @@ fi
 # 拉取源 EasyTier
 git_clone https://github.com/EasyTier/luci-app-easytier.git package/EasyTier
 
-# 拉取主题 luci-theme-argon
-git_clone https://github.com/jerrykuku/luci-theme-argon.git package/jerrykuku/luci-theme-argon
-# 拉取插件 luci-app-argon-config
-git_clone https://github.com/jerrykuku/luci-app-argon-config.git package/jerrykuku/luci-app-argon-config
+# 拉取 Vantage 主题和仪表盘
+git_clone https://github.com/anothaDev/luci-theme-vantage.git package/vantage v1.5.1
 # 拉取插件 luci-app-mosdns
 git_clone https://github.com/sbwml/luci-app-mosdns package/sbwml-mosdns
 # 拉取插件 luci-app-taskplan

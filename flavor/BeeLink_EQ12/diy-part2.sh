@@ -17,8 +17,7 @@ set -e
 ##    添加你的自定义逻辑    ##
 
 # 修改默认主题
-sed -i 's/luci-theme-bootstrap/luci-theme-argon/g' feeds/luci/collections/luci/Makefile
-sed -i 's/luci-theme-bootstrap/luci-theme-argon/g' feeds/luci/collections/luci-nginx/Makefile
+sed -i 's/luci-theme-bootstrap/luci-theme-vantage/g' feeds/luci/collections/{luci,luci-nginx}/Makefile
 
 # 删除内置 frp
 rm -rf feeds/packages/net/frp
