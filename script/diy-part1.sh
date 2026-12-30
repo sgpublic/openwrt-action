@@ -200,20 +200,21 @@ git_clone() {
 
 set -v
 
-# 修改标准目录，若不需要注释掉即可，此代码对 action 编译没有任何影响
-sed -i 's/$(TOPDIR)\/staging_dir/\/var\/cache\/openwrt\/staging_dir/g' rules.mk
-mkdir -p /var/cache/openwrt/staging_dir
+# 修改标准目录，本地构建按变体隔离中间文件
+cache_dir="${FLAVOR_CACHE_DIR:-/var/cache/openwrt}"
+sed -i -E "s|/var/cache/openwrt(/builds/[^/]+)?/staging_dir|$cache_dir/staging_dir|g; s|\\\$\\(TOPDIR\\)/staging_dir|$cache_dir/staging_dir|g" rules.mk
+mkdir -p "$cache_dir/staging_dir"
 rm -f ./staging_dir
-ln -sf /var/cache/openwrt/staging_dir ./staging_dir
+ln -sf "$cache_dir/staging_dir" ./staging_dir
 
-sed -i 's/$(TOPDIR)\/build_dir/\/var\/cache\/openwrt\/build_dir/g' rules.mk
-mkdir -p /var/cache/openwrt/build_dir
+sed -i -E "s|/var/cache/openwrt(/builds/[^/]+)?/build_dir|$cache_dir/build_dir|g; s|\\\$\\(TOPDIR\\)/build_dir|$cache_dir/build_dir|g" rules.mk
+mkdir -p "$cache_dir/build_dir"
 rm -f ./build_dir
-ln -sf /var/cache/openwrt/build_dir ./build_dir
+ln -sf "$cache_dir/build_dir" ./build_dir
 
-mkdir -p /var/cache/openwrt/binary
+mkdir -p "$cache_dir/binary"
 rm -f ./bin
-ln -sf /var/cache/openwrt/binary ./bin
+ln -sf "$cache_dir/binary" ./bin
 
 mkdir -p /var/cache/openwrt/download
 mkdir -p /var/cache/openwrt/mirror

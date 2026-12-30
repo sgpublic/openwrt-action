@@ -57,16 +57,6 @@ comfirm() {
 main() {
   export PATH=$(echo "$PATH" | tr ':' '\n' | grep -v '^/mnt/c/' | paste -sd:)^C
 
-  if [ -d '/var/cache/openwrt' ]; then
-    comfirm "Do you want to use build cache? If you select No, it will be deleted. (Y/n)"
-    read _need
-    if [[ "$_need" =~ ^[nN]$ ]]; then
-      execute "rm -rf /var/cache/openwrt/build_dir"
-      execute "rm -rf /var/cache/openwrt/staging_dir"
-      execute "rm -rf /var/cache/openwrt/binary"
-    fi
-  fi
-
   execute "mkdir -p /var/cache/openwrt"
 
   for _element in ${_STEP_STACK[@]}; do
@@ -85,6 +75,16 @@ Select_Build_Flavor() {
   # 选择要使用的风味
   FLAVOR=$(find $FLAVOR_DIR -mindepth 1 -maxdepth 1 -type d -exec basename {} \; | fzf \
       --prompt "Select the build flavor you want:")
+  export FLAVOR_CACHE_DIR="/var/cache/openwrt/builds/$FLAVOR"
+  if [ -d "$FLAVOR_CACHE_DIR" ]; then
+    comfirm "Do you want to use build cache for $FLAVOR? If you select No, it will be deleted. (Y/n)"
+    read _need
+    if [[ "$_need" =~ ^[nN]$ ]]; then
+      execute "rm -rf $FLAVOR_CACHE_DIR/build_dir"
+      execute "rm -rf $FLAVOR_CACHE_DIR/staging_dir"
+      execute "rm -rf $FLAVOR_CACHE_DIR/binary"
+    fi
+  fi
   FLAVOR_BASE_DIR=$FLAVOR_DIR/$FLAVOR
   OUTPUT_DIR=$FLAVOR_BASE_DIR/$OUTPUT_DIR
   DIY_P1_SH=$FLAVOR_BASE_DIR/$DIY_P1_SH
@@ -112,13 +112,13 @@ Clone_Source_Code() {
   if [ ! -d 'openwrt.bak' ]; then
     execute "git clone -b $REPO_BRANCH $REPO_URL openwrt.bak --depth=1"
     execute "cd openwrt.bak"
-    execute "mkdir -p /var/cache/openwrt/staging_dir"
+    execute "mkdir -p $FLAVOR_CACHE_DIR/staging_dir"
     if [ ! -d "staging_dir" ]; then
-      execute "ln -s /var/cache/openwrt/staging_dir ./"
+      execute "ln -s $FLAVOR_CACHE_DIR/staging_dir ./"
     fi
-    execute "mkdir -p /var/cache/openwrt/build_dir"
+    execute "mkdir -p $FLAVOR_CACHE_DIR/build_dir"
     if [ ! -d "build_dir" ]; then
-      execute "ln -s /var/cache/openwrt/build_dir ./"
+      execute "ln -s $FLAVOR_CACHE_DIR/build_dir ./"
     fi
   else
     execute "cd openwrt.bak"
@@ -181,6 +181,7 @@ Load_Custom_Configuration() {
   print_step 'Load custom configuration'
   # 填充 config 中使用的环境变量
   replace_environment_value < "$FLAVOR_BASE_DIR/origin.config" > "$FLAVOR_BASE_DIR/origin.config.replaced"
+  sed -i "s|^CONFIG_BINARY_FOLDER=.*|CONFIG_BINARY_FOLDER=\"$FLAVOR_CACHE_DIR/binary\"|; s|^CONFIG_BUILD_LOG_DIR=.*|CONFIG_BUILD_LOG_DIR=\"$FLAVOR_CACHE_DIR/log\"|" "$FLAVOR_BASE_DIR/origin.config.replaced"
   execute "cp $FLAVOR_BASE_DIR/origin.config.replaced ./.config"
 }
 
@@ -214,7 +215,7 @@ Copy_Patch_Files() {
 
 Compile_The_Firmware() {
   print_step 'Compile the firmware'
-  execute "rm -rf /var/cache/openwrt/binary/targets"
+  execute "rm -rf $FLAVOR_CACHE_DIR/binary/targets"
   runing "make -j$THREAD || make V=s"
   make -j$THREAD || make V=s
 }
@@ -222,7 +223,7 @@ Compile_The_Firmware() {
 Organize_Files() {
   print_step 'Organize files'
   mkdir -p $OUTPUT_DIR
-  execute "rm -rf /var/cache/openwrt/binary/targets/*/*/packages"
+  execute "rm -rf $FLAVOR_CACHE_DIR/binary/targets/*/*/packages"
 }
 
 Upload_Firmware_To_Release() {
@@ -230,7 +231,7 @@ Upload_Firmware_To_Release() {
   execute "rm -rf $OUTPUT_DIR/bin/"
   runing "mkdir -p $OUTPUT_DIR/bin"
   mkdir -p $OUTPUT_DIR/bin
-  execute "cp -r /var/cache/openwrt/binary/targets/*/*/* $OUTPUT_DIR/bin/"
+  execute "cp -r $FLAVOR_CACHE_DIR/binary/targets/*/*/* $OUTPUT_DIR/bin/"
 }
 
 main
