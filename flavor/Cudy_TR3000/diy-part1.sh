@@ -16,8 +16,6 @@ set -e
 
 # 添加软件源 sundaqiang/openwrt-packages
 git_clone https://github.com/sundaqiang/openwrt-packages.git package/sundaqiang master
-## 添加软件源 nikkinikki-org/OpenWrt-nikki
-#git_clone https://github.com/nikkinikki-org/OpenWrt-nikki.git package/nikki
 # 添加软件源 vernesong/OpenClash
 git_clone https://github.com/vernesong/OpenClash.git package/OpenClash
 
@@ -30,15 +28,10 @@ else
   git_clone https://github.com/sgpublic/openwrt-packages.git package/sgpublic master
 fi
 
-
-# 拉取最新 GoLang
-git_clone https://github.com/sbwml/packages_lang_golang ./custom-feeds/packages-sbwml/lang/golang 24.x
 # 拉取源 EasyTier
 git_clone https://github.com/EasyTier/luci-app-easytier.git package/EasyTier
 
-# 拉取主题 luci-theme-argon
-git_clone https://github.com/jerrykuku/luci-theme-argon.git package/jerrykuku/luci-theme-argon
-# 拉取插件 luci-app-argon-config
-git_clone https://github.com/jerrykuku/luci-app-argon-config.git package/jerrykuku/luci-app-argon-config
+# 拉取 Vantage 主题和仪表盘
+git_clone https://github.com/anothaDev/luci-theme-vantage.git package/vantage
 # 拉取插件 luci-app-mosdns
 git_clone https://github.com/sbwml/luci-app-mosdns package/sbwml-mosdns
