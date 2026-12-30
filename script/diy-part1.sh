@@ -10,35 +10,106 @@
 # Description: OpenWrt DIY script part 1 (Before Update feeds)
 set -e
 
+github_latest_release_via_web() {
+  local slug="$1"
+  local result status url
+  result=$(curl -sSLI --retry 3 --retry-all-errors --max-time 30 \
+    -o /dev/null -w '%{http_code}\n%{url_effective}' \
+    "https://github.com/$slug/releases/latest") || return 1
+  status="${result%%$'\n'*}"
+  url="${result#*$'\n'}"
+
+  case "$status" in
+    200) ;;
+    *)
+      echo "error: GitHub releases page returned HTTP $status for $slug" >&2
+      return 1
+      ;;
+  esac
+
+  python3 -c '
+import sys
+from urllib.parse import unquote, urlparse
+
+path = urlparse(sys.argv[1]).path.rstrip("/")
+marker = "/releases/tag/"
+idx = path.find(marker)
+if idx != -1:
+    tag = unquote(path[idx + len(marker):])
+    if not tag or "\n" in tag or "\0" in tag:
+        sys.exit("Invalid GitHub release tag in redirect URL")
+    print(tag)
+elif path.endswith("/releases"):
+    pass
+else:
+    sys.exit(f"Unexpected GitHub releases redirect URL: {sys.argv[1]}")
+' "$url"
+}
+
 github_latest_release() {
   local repo="${1%/}"
-  local -a headers=(-H "Accept: application/vnd.github+json")
   if [[ ! "${repo%.git}" =~ ^(https://github\.com/|git@github\.com:)([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)$ ]]; then
     echo "error: latest-release requires a GitHub repository: $1" >&2
     return 1
   fi
   local slug="${BASH_REMATCH[2]}"
-  if [ -n "${GITHUB_TOKEN:-}" ]; then
-    headers+=(-H "Authorization: Bearer $GITHUB_TOKEN")
+  local response
+  local token="${GITHUB_TOKEN:-${GH_TOKEN:-}}"
+
+  if command -v gh >/dev/null 2>&1 && gh auth token -h github.com >/dev/null 2>&1; then
+    local err_file status_err
+    err_file=$(mktemp) || return 1
+    if response=$(gh api -H "Accept: application/vnd.github+json" "repos/$slug/releases/latest" 2>"$err_file"); then
+      rm -f "$err_file"
+    else
+      status_err=$(cat "$err_file")
+      rm -f "$err_file"
+      if [[ "$status_err" == *"(HTTP 404)"* ]]; then
+        # 仓库不可访问时也会返回 404，先确认仓库存在再回退。
+        gh api -H "Accept: application/vnd.github+json" "repos/$slug" >/dev/null 2>&1 || return 1
+        return 0
+      fi
+      if [[ "$status_err" == *"(HTTP 403)"* ]]; then
+        # API 限流时改用网页重定向，不消耗 API 配额。
+        github_latest_release_via_web "$slug"
+        return
+      fi
+      echo "error: gh api failed for $slug: $status_err" >&2
+      return 1
+    fi
+  elif [ -n "$token" ]; then
+    local -a headers=(
+      -H "Accept: application/vnd.github+json"
+      -H "Authorization: Bearer $token"
+    )
+    local status
+    response=$(curl -sSL --retry 3 --retry-all-errors --max-time 30 "${headers[@]}" \
+      -w '\n%{http_code}' "https://api.github.com/repos/$slug/releases/latest") || return 1
+    status="${response##*$'\n'}"
+    case "$status" in
+      200) response="${response%$'\n'*}" ;;
+      404)
+        # 仓库不可访问时也会返回 404，先确认仓库存在再回退。
+        curl -fsSL --retry 3 --retry-all-errors --max-time 30 "${headers[@]}" \
+          -o /dev/null "https://api.github.com/repos/$slug" || return 1
+        return 0
+        ;;
+      403)
+        # API 限流时改用网页重定向，不消耗 API 配额。
+        github_latest_release_via_web "$slug"
+        return
+        ;;
+      *)
+        echo "error: GitHub releases API returned HTTP $status for $slug" >&2
+        return 1
+        ;;
+    esac
+  else
+    # 无 gh 且无 token 时直接走网页重定向，避免未鉴权 API 的 60 次/小时限流。
+    github_latest_release_via_web "$slug"
+    return
   fi
 
-  local response status
-  response=$(curl -sSL --retry 3 --retry-all-errors --max-time 30 "${headers[@]}" \
-    -w '\n%{http_code}' "https://api.github.com/repos/$slug/releases/latest") || return 1
-  status="${response##*$'\n'}"
-  case "$status" in
-    200) response="${response%$'\n'*}" ;;
-    404)
-      # 仓库不可访问时也会返回 404，先确认仓库存在再回退。
-      curl -fsSL --retry 3 --retry-all-errors --max-time 30 "${headers[@]}" \
-        -o /dev/null "https://api.github.com/repos/$slug" || return 1
-      return 0
-      ;;
-    *)
-      echo "error: GitHub releases API returned HTTP $status for $slug" >&2
-      return 1
-      ;;
-  esac
   python3 -c '
 import json, sys
 tag = json.load(sys.stdin).get("tag_name")

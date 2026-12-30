@@ -1,6 +1,6 @@
 FROM ubuntu:24.04
 
-RUN sed -i "s/archive.ubuntu.com/mirrors.aliyun.com/g" /etc/apt/sources.list.d/ubuntu.sources
+# RUN sed -i "s/archive.ubuntu.com/mirrors.aliyun.com/g" /etc/apt/sources.list.d/ubuntu.sources
 
 # https://openwrt.org/docs/guide-developer/toolchain/install-buildsystem#debianubuntumint
 RUN apt-get update && apt-get install --no-install-suggests -y  \
